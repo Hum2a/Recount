@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useReducedMotion } from "framer-motion";
 import {
@@ -158,34 +158,7 @@ export function AdminAnalyticsDashboard() {
   const [err, setErr] = useState<string | null>(null);
   const [trendsErr, setTrendsErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    try {
-      const loaded = await fetchAnalytics(days);
-      if (!loaded.aRes.ok) {
-        setErr(typeof loaded.aBody.error === "string" ? loaded.aBody.error : "Could not load audience analytics.");
-        setAudience(null);
-      } else {
-        setErr(null);
-        setAudience(loaded.aBody.data ?? {});
-      }
-      if (!loaded.tRes.ok) {
-        setTrendsErr(
-          typeof loaded.tBody.error === "string" ? loaded.tBody.error : "Trend charts unavailable (run migration 009?)."
-        );
-        setTrends(null);
-      } else {
-        setTrendsErr(null);
-        setTrends(loaded.tBody.data ?? {});
-      }
-    } catch {
-      setErr("Could not load analytics.");
-      setAudience(null);
-      setTrends(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [days]);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -223,7 +196,7 @@ export function AdminAnalyticsDashboard() {
     return () => {
       cancelled = true;
     };
-  }, [days]);
+  }, [days, reloadKey]);
 
   const daily = useMemo(() => trends?.daily ?? [], [trends?.daily]);
   const p = audience?.profiles;
@@ -300,6 +273,7 @@ export function AdminAnalyticsDashboard() {
                 key={d}
                 type="button"
                 onClick={() => {
+                  if (d === days) return;
                   setDays(d);
                   setLoading(true);
                   setErr(null);
@@ -322,7 +296,7 @@ export function AdminAnalyticsDashboard() {
               setLoading(true);
               setErr(null);
               setTrendsErr(null);
-              void load();
+              setReloadKey((key) => key + 1);
             }}
             className="rounded-md border border-white/15 bg-white/[0.06] px-3 py-1.5 text-sm text-foreground hover:bg-white/[0.1]"
           >

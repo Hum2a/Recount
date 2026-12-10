@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { FieldWithHint } from "@/components/ui/field-hint";
@@ -132,12 +132,19 @@ export function ActivityExplorer({
     return p;
   }, [filterParams, sort]);
 
+  const listGen = useRef(0);
   const filterKey = filterParams.toString();
+  const listKey = listParamsBase.toString();
   const [seenFilters, setSeenFilters] = useState(filterKey);
+  const [seenList, setSeenList] = useState(listKey);
   if (seenFilters !== filterKey) {
     setSeenFilters(filterKey);
     setSummaryLoading(true);
     setSummaryError(null);
+  }
+  if (seenList !== listKey) {
+    setSeenList(listKey);
+    setLoading(true);
   }
 
   const requestSummary = useCallback(async () => {
@@ -169,11 +176,13 @@ export function ActivityExplorer({
 
   const fetchPage = useCallback(
     async (offset: number, append: boolean) => {
+      const gen = listGen.current;
       const p = new URLSearchParams(listParamsBase);
       p.set("limit", String(limit));
       p.set("offset", String(offset));
       const res = await apiFetch(buildSegmentsPath(p));
       const body = await res.json().catch(() => ({}));
+      if (gen !== listGen.current) return;
       if (!res.ok) {
         setError(typeof body.error === "string" ? body.error : "Could not load activity.");
         return;
@@ -210,15 +219,16 @@ export function ActivityExplorer({
   }, [requestSummary]);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
+    listGen.current += 1;
+  }, [listKey]);
+
+  useEffect(() => {
+    const gen = listGen.current;
+    void (async () => {
       setLoading(true);
       await fetchPage(0, false);
-      if (!cancelled) setLoading(false);
+      if (gen === listGen.current) setLoading(false);
     })();
-    return () => {
-      cancelled = true;
-    };
   }, [fetchPage]);
 
   async function loadMore() {

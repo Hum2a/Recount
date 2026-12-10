@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -83,10 +83,12 @@ export function AdminUsersPanel({ canEditRoles, currentUserId }: Props) {
   const [pendingRole, setPendingRole] = useState<Record<string, AppRole>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
+  const queryGen = useRef(0);
   const [seenSearch, setSeenSearch] = useState(debouncedSearch);
   if (seenSearch !== debouncedSearch) {
     setSeenSearch(debouncedSearch);
     setLoading(true);
+    setLoadingMore(false);
     setUsers([]);
     setOffset(0);
     setError(null);
@@ -95,13 +97,19 @@ export function AdminUsersPanel({ canEditRoles, currentUserId }: Props) {
   const limit = 40;
 
   useEffect(() => {
-    const t = window.setTimeout(() => setDebouncedSearch(searchInput.trim()), 320);
+    const next = searchInput.trim();
+    const t = window.setTimeout(() => {
+      if (next !== debouncedSearch) queryGen.current += 1;
+      setDebouncedSearch(next);
+    }, 320);
     return () => window.clearTimeout(t);
-  }, [searchInput]);
+  }, [searchInput, debouncedSearch]);
 
   const loadPage = useCallback(
     async (opts: { append: boolean; nextOffset: number }) => {
+      const gen = queryGen.current;
       const loaded = await fetchPeople(debouncedSearch, limit, opts.nextOffset);
+      if (gen !== queryGen.current) return;
       if (!loaded.ok) {
         setError(loaded.error);
         setLoading(false);
@@ -119,10 +127,10 @@ export function AdminUsersPanel({ canEditRoles, currentUserId }: Props) {
   );
 
   useEffect(() => {
-    let cancelled = false;
+    const gen = queryGen.current;
     void (async () => {
       const loaded = await fetchPeople(debouncedSearch, limit, 0);
-      if (cancelled) return;
+      if (gen !== queryGen.current) return;
       if (!loaded.ok) {
         setError(loaded.error);
         setLoading(false);
@@ -136,9 +144,6 @@ export function AdminUsersPanel({ canEditRoles, currentUserId }: Props) {
       setLoading(false);
       setLoadingMore(false);
     })();
-    return () => {
-      cancelled = true;
-    };
   }, [debouncedSearch, limit]);
 
   const hasMore = users.length < total;

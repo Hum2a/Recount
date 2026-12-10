@@ -19,7 +19,7 @@ Paste this file into another workspace (or attach it to a chat) so an assistant 
   - **`packages/shared`** — ESM library: `DOMAIN_CATEGORIES` / `classifyDomain`, `APP_ROLES` / `isAppRole`. Subpath export `./domain-categories`.
   - **`packages/api`** — **Primary backend:** Express 4, **JavaScript (ESM)**, Zod env validation, Pino logging, Vitest + Supertest. Uses **Supabase service role** (bypasses RLS).
   - **`packages/api-worker`** — **Cloudflare Worker** port: **Hono** + **TypeScript**, Zod-validated Worker bindings, mirrors most `/api/*` routes; intended as deploy target alongside/alternate to Express (see `pending` stub loop in `index.ts` for not-yet-migrated routes — currently empty array).
-  - **`packages/web`** — **Next.js 14.2** (App Router), **TypeScript**, **Tailwind**, **Supabase SSR** (`@supabase/ssr`), **Zustand**, **Recharts**, **Framer Motion**, **Geist** font. Deploy path: **OpenNext + Cloudflare** (`@opennextjs/cloudflare`, Wrangler).
+  - **`packages/web`** — **Next.js 16.5** (App Router) and **React 19**, **TypeScript**, **Tailwind**, **Supabase SSR** (`@supabase/ssr`), **Zustand**, **Recharts**, **Framer Motion**, **Geist** font. Deploy path: **OpenNext + Cloudflare** (`@opennextjs/cloudflare`, Wrangler).
   - **`packages/extension`** — **Chrome Manifest V3**, vanilla JS, **esbuild** build → `dist/`, **Tailwind** for UI surfaces. Background service worker module; popup + options pages; content scripts for nudges (`web_accessible_resources`).
 
 - **Root scripts:** `dev:api` (:3001), `dev:web` (:3000), `dev:api:worker` (Wrangler dev), `build`, `build:extension`, `test` (workspaces), `deploy` / `deploy:cf`, `deploy:web`, `deploy:api`, `sync:cf:env`, `loc`.
