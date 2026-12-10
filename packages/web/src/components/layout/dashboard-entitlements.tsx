@@ -111,26 +111,22 @@ export function DashboardEntitlementsProvider({
     const id = ++statusGen.current;
     let unsubscribe = () => {};
     void (async () => {
-      const result = await fetchAccountStatus();
-      if (id !== statusGen.current) return;
-      applyStatus(result);
       try {
         const supabase = createClient();
-        if (id !== statusGen.current) return;
         const {
           data: { subscription },
         } = supabase.auth.onAuthStateChange(() => {
           void load();
         });
-        if (id !== statusGen.current) {
-          subscription.unsubscribe();
-          return;
-        }
         unsubscribe = () => subscription.unsubscribe();
       } catch (error) {
         if (id !== statusGen.current) return;
         applyStatus({ kind: "error", message: statusErrorMessage(error) });
+        return;
       }
+      const result = await fetchAccountStatus();
+      if (id !== statusGen.current) return;
+      applyStatus(result);
     })();
     return () => {
       statusGen.current += 1;
