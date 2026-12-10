@@ -15,8 +15,9 @@ export function PricingFeatureTable() {
     const el = document.createElement("div");
     el.setAttribute("data-pricing-modal-host", "");
     document.body.appendChild(el);
-    setPortalHost(el);
+    const id = window.setTimeout(() => setPortalHost(el), 0);
     return () => {
+      window.clearTimeout(id);
       el.remove();
     };
   }, []);

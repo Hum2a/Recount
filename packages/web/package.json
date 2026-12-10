@@ -3,39 +3,39 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint src",
     "cf:build": "cross-env WRANGLER_BUILD_PLATFORM=node WRANGLER_BUILD_CONDITIONS= npx opennextjs-cloudflare build",
     "deploy": "cross-env WRANGLER_BUILD_PLATFORM=node WRANGLER_BUILD_CONDITIONS= npx opennextjs-cloudflare build && cross-env WRANGLER_BUILD_PLATFORM=node WRANGLER_BUILD_CONDITIONS= npx opennextjs-cloudflare deploy",
     "preview:cf": "cross-env WRANGLER_BUILD_PLATFORM=node WRANGLER_BUILD_CONDITIONS= npx opennextjs-cloudflare build && cross-env WRANGLER_BUILD_PLATFORM=node WRANGLER_BUILD_CONDITIONS= npx opennextjs-cloudflare preview"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",
-    "@supabase/supabase-js": "^2.49.1",
+    "@supabase/supabase-js": "^2.120.0",
     "clsx": "^2.1.1",
     "framer-motion": "^12.38.0",
     "geist": "^1.3.1",
-    "next": "14.2.35",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "next": "16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "recharts": "^2.15.0",
     "tailwind-merge": "^2.6.0",
     "zustand": "^5.0.3"
   },
   "devDependencies": {
-    "@opennextjs/cloudflare": "1.18.0",
+    "@opennextjs/cloudflare": "1.20.20",
     "@types/node": "^22.10.2",
-    "@types/react": "^18.3.12",
-    "@types/react-dom": "^18.3.1",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
     "autoprefixer": "^10.4.20",
     "cross-env": "^7.0.3",
-    "eslint": "^8.57.1",
-    "eslint-config-next": "14.2.35",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.5.1",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.2",
-    "wrangler": "4.77.0"
+    "wrangler": "4.172.1"
   }
 }

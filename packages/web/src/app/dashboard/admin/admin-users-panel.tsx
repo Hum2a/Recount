@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -42,6 +42,35 @@ type Props = {
   currentUserId: string;
 };
 
+type PeoplePage =
+  | { ok: false; error: string }
+  | { ok: true; users: UserRow[]; total: number; nextOffset: number };
+
+async function fetchPeople(query: string, limit: number, offset: number): Promise<PeoplePage> {
+  const supabase = createClient();
+  const { data: sessionData } = await supabase.auth.getSession();
+  const token = sessionData.session?.access_token;
+  if (!token) return { ok: false, error: "Your session expired. Sign in again." };
+  const params = new URLSearchParams({
+    limit: String(limit),
+    offset: String(offset),
+  });
+  if (query) params.set("q", query);
+  const res = await fetch(`${getApiBaseUrl()}/api/admin/users?${params}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+  const body = (await res.json().catch(() => ({}))) as {
+    error?: unknown;
+    data?: { users?: UserRow[]; total?: number };
+  };
+  if (!res.ok) {
+    return { ok: false, error: typeof body.error === "string" ? body.error : "Could not load people." };
+  }
+  const users = body.data?.users ?? [];
+  return { ok: true, users, total: body.data?.total ?? 0, nextOffset: offset + users.length };
+}
+
 export function AdminUsersPanel({ canEditRoles, currentUserId }: Props) {
   const [users, setUsers] = useState<UserRow[]>([]);
   const [total, setTotal] = useState(0);
@@ -54,46 +83,42 @@ export function AdminUsersPanel({ canEditRoles, currentUserId }: Props) {
   const [pendingRole, setPendingRole] = useState<Record<string, AppRole>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
+  const queryGen = useRef(0);
+  const [seenSearch, setSeenSearch] = useState(debouncedSearch);
+  if (seenSearch !== debouncedSearch) {
+    setSeenSearch(debouncedSearch);
+    setLoading(true);
+    setLoadingMore(false);
+    setUsers([]);
+    setOffset(0);
+    setError(null);
+  }
 
   const limit = 40;
 
   useEffect(() => {
-    const t = window.setTimeout(() => setDebouncedSearch(searchInput.trim()), 320);
+    const next = searchInput.trim();
+    const t = window.setTimeout(() => {
+      if (next !== debouncedSearch) queryGen.current += 1;
+      setDebouncedSearch(next);
+    }, 320);
     return () => window.clearTimeout(t);
-  }, [searchInput]);
+  }, [searchInput, debouncedSearch]);
 
   const loadPage = useCallback(
     async (opts: { append: boolean; nextOffset: number }) => {
-      const supabase = createClient();
-      const { data: sessionData } = await supabase.auth.getSession();
-      const token = sessionData.session?.access_token;
-      if (!token) {
-        setError("Your session expired. Sign in again.");
+      const gen = queryGen.current;
+      const loaded = await fetchPeople(debouncedSearch, limit, opts.nextOffset);
+      if (gen !== queryGen.current) return;
+      if (!loaded.ok) {
+        setError(loaded.error);
         setLoading(false);
         setLoadingMore(false);
         return;
       }
-      const params = new URLSearchParams({
-        limit: String(limit),
-        offset: String(opts.nextOffset),
-      });
-      if (debouncedSearch) params.set("q", debouncedSearch);
-      const res = await fetch(`${getApiBaseUrl()}/api/admin/users?${params}`, {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: "no-store",
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(typeof body.error === "string" ? body.error : "Could not load people.");
-        setLoading(false);
-        setLoadingMore(false);
-        return;
-      }
-      const payload = body.data as { users?: UserRow[]; total?: number } | undefined;
-      const nextUsers = payload?.users ?? [];
-      setTotal(payload?.total ?? 0);
-      setOffset(opts.nextOffset + nextUsers.length);
-      setUsers((prev) => (opts.append ? [...prev, ...nextUsers] : nextUsers));
+      setTotal(loaded.total);
+      setOffset(loaded.nextOffset);
+      setUsers((prev) => (opts.append ? [...prev, ...loaded.users] : loaded.users));
       setError(null);
       setLoading(false);
       setLoadingMore(false);
@@ -102,11 +127,24 @@ export function AdminUsersPanel({ canEditRoles, currentUserId }: Props) {
   );
 
   useEffect(() => {
-    setLoading(true);
-    setUsers([]);
-    setOffset(0);
-    void loadPage({ append: false, nextOffset: 0 });
-  }, [debouncedSearch, loadPage]);
+    const gen = queryGen.current;
+    void (async () => {
+      const loaded = await fetchPeople(debouncedSearch, limit, 0);
+      if (gen !== queryGen.current) return;
+      if (!loaded.ok) {
+        setError(loaded.error);
+        setLoading(false);
+        setLoadingMore(false);
+        return;
+      }
+      setTotal(loaded.total);
+      setOffset(loaded.nextOffset);
+      setUsers(loaded.users);
+      setError(null);
+      setLoading(false);
+      setLoadingMore(false);
+    })();
+  }, [debouncedSearch, limit]);
 
   const hasMore = users.length < total;
 

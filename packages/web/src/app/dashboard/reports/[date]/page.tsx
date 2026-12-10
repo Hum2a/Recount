@@ -5,10 +5,10 @@ import { apiFetch } from "@/lib/api";
 import { hasFullProductAccess } from "@/lib/entitlements";
 import { GenerateReportButton } from "../../generate-report-button";
 
-type Props = { params: { date: string } };
+type Props = { params: Promise<{ date: string }> };
 
 export default async function ReportDetailPage({ params }: Props) {
-  const { date } = params;
+  const { date } = await params;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) notFound();
 
   const supabase = await createClient();

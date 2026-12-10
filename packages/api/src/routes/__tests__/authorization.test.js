@@ -110,10 +110,10 @@ describe("Authorization guard regressions", () => {
     supabaseAdmin.from.mockReturnValue(chain);
     const app = buildApp("/api/events", eventsRouter);
 
-    const res = await request(app).delete("/api/events/me/activity/segments/11111111-1111-1111-1111-111111111111");
+    const res = await request(app).delete("/api/events/me/activity/segments/11111111-1111-4111-8111-111111111111");
 
     expect(res.status).toBe(204);
-    expect(chain.eq).toHaveBeenCalledWith("id", "11111111-1111-1111-1111-111111111111");
+    expect(chain.eq).toHaveBeenCalledWith("id", "11111111-1111-4111-8111-111111111111");
     expect(chain.eq).toHaveBeenCalledWith("user_id", "user-a");
   });
 

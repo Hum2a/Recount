@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useReducedMotion } from "framer-motion";
 import {
@@ -138,6 +138,16 @@ function ChartCard({
 
 const DAY_OPTIONS = [30, 90, 180] as const;
 
+async function fetchAnalytics(days: number) {
+  const [aRes, tRes] = await Promise.all([
+    adminApi("/api/admin/analytics/audience"),
+    adminApi(`/api/admin/analytics/trends?days=${days}`),
+  ]);
+  const aBody = (await aRes.json().catch(() => ({}))) as { error?: unknown; data?: AudiencePayload };
+  const tBody = (await tRes.json().catch(() => ({}))) as { error?: unknown; data?: TrendsPayload };
+  return { aRes, aBody, tRes, tBody };
+}
+
 export function AdminAnalyticsDashboard() {
   const reduceMotion = useReducedMotion();
   const anim = reduceMotion ? false : true;
@@ -148,42 +158,45 @@ export function AdminAnalyticsDashboard() {
   const [err, setErr] = useState<string | null>(null);
   const [trendsErr, setTrendsErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setErr(null);
-    setTrendsErr(null);
-    try {
-      const [aRes, tRes] = await Promise.all([
-        adminApi("/api/admin/analytics/audience"),
-        adminApi(`/api/admin/analytics/trends?days=${days}`),
-      ]);
-      const aBody = await aRes.json().catch(() => ({}));
-      const tBody = await tRes.json().catch(() => ({}));
-      if (!aRes.ok) {
-        setErr(typeof aBody.error === "string" ? aBody.error : "Could not load audience analytics.");
-        setAudience(null);
-      } else {
-        setAudience((aBody.data as AudiencePayload) ?? {});
-      }
-      if (!tRes.ok) {
-        setTrendsErr(typeof tBody.error === "string" ? tBody.error : "Trend charts unavailable (run migration 009?).");
-        setTrends(null);
-      } else {
-        setTrends((tBody.data as TrendsPayload) ?? {});
-      }
-    } catch {
-      setErr("Could not load analytics.");
-      setAudience(null);
-      setTrends(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [days]);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let cancelled = false;
+    void (async () => {
+      try {
+        const loaded = await fetchAnalytics(days);
+        if (cancelled) return;
+        if (!loaded.aRes.ok) {
+          setErr(typeof loaded.aBody.error === "string" ? loaded.aBody.error : "Could not load audience analytics.");
+          setAudience(null);
+        } else {
+          setErr(null);
+          setAudience(loaded.aBody.data ?? {});
+        }
+        if (!loaded.tRes.ok) {
+          setTrendsErr(
+            typeof loaded.tBody.error === "string"
+              ? loaded.tBody.error
+              : "Trend charts unavailable (run migration 009?)."
+          );
+          setTrends(null);
+        } else {
+          setTrendsErr(null);
+          setTrends(loaded.tBody.data ?? {});
+        }
+      } catch {
+        if (cancelled) return;
+        setErr("Could not load analytics.");
+        setAudience(null);
+        setTrends(null);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [days, reloadKey]);
 
   const daily = useMemo(() => trends?.daily ?? [], [trends?.daily]);
   const p = audience?.profiles;
@@ -259,7 +272,13 @@ export function AdminAnalyticsDashboard() {
               <button
                 key={d}
                 type="button"
-                onClick={() => setDays(d)}
+                onClick={() => {
+                  if (d === days) return;
+                  setDays(d);
+                  setLoading(true);
+                  setErr(null);
+                  setTrendsErr(null);
+                }}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                   days === d ? "bg-white/15 text-foreground" : "text-muted hover:bg-white/[0.06] hover:text-foreground"
                 }`}
@@ -273,7 +292,12 @@ export function AdminAnalyticsDashboard() {
           </Link>
           <button
             type="button"
-            onClick={() => void load()}
+            onClick={() => {
+              setLoading(true);
+              setErr(null);
+              setTrendsErr(null);
+              setReloadKey((key) => key + 1);
+            }}
             className="rounded-md border border-white/15 bg-white/[0.06] px-3 py-1.5 text-sm text-foreground hover:bg-white/[0.1]"
           >
             Refresh
@@ -787,11 +811,10 @@ function CumulativeLineChart({
   axisProps: Record<string, unknown>;
   xInterval: number;
 }) {
-  let cum = 0;
-  const series = data.map((d) => {
-    cum += d.signups;
-    return { ...d, cumulative: cum };
-  });
+  const series = data.map((d, index) => ({
+    ...d,
+    cumulative: data.slice(0, index + 1).reduce((sum, row) => sum + row.signups, 0),
+  }));
   return (
     <div className="h-[260px] w-full min-h-[220px]">
       <ResponsiveContainer width="100%" height="100%">

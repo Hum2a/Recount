@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { FieldWithHint } from "@/components/ui/field-hint";
@@ -132,33 +132,57 @@ export function ActivityExplorer({
     return p;
   }, [filterParams, sort]);
 
+  const listGen = useRef(0);
+  const filterKey = filterParams.toString();
+  const listKey = listParamsBase.toString();
+  const [seenFilters, setSeenFilters] = useState(filterKey);
+  const [seenList, setSeenList] = useState(listKey);
+  if (seenFilters !== filterKey) {
+    setSeenFilters(filterKey);
+    setSummaryLoading(true);
+    setSummaryError(null);
+  }
+  if (seenList !== listKey) {
+    setSeenList(listKey);
+    setLoading(true);
+  }
+
+  const requestSummary = useCallback(async () => {
+    const res = await apiFetch(buildSummaryPath(filterParams));
+    const body = (await res.json().catch(() => ({}))) as { error?: unknown; data?: ActivitySummary };
+    if (!res.ok) {
+      return {
+        error: typeof body.error === "string" ? body.error : "Could not load analytics.",
+        summary: null,
+      };
+    }
+    return { error: null, summary: body.data ?? null };
+  }, [apiFetch, buildSummaryPath, filterParams]);
+
   const fetchSummary = useCallback(async () => {
     setSummaryLoading(true);
     setSummaryError(null);
     try {
-      const res = await apiFetch(buildSummaryPath(filterParams));
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setSummaryError(typeof body.error === "string" ? body.error : "Could not load analytics.");
-        setSummary(null);
-        return;
-      }
-      const data = body.data as ActivitySummary | undefined;
-      setSummary(data ?? null);
+      const loaded = await requestSummary();
+      setSummaryError(loaded.error);
+      setSummary(loaded.summary);
     } catch {
       setSummaryError("Could not load analytics.");
       setSummary(null);
+    } finally {
+      setSummaryLoading(false);
     }
-    setSummaryLoading(false);
-  }, [apiFetch, buildSummaryPath, filterParams]);
+  }, [requestSummary]);
 
   const fetchPage = useCallback(
     async (offset: number, append: boolean) => {
+      const gen = listGen.current;
       const p = new URLSearchParams(listParamsBase);
       p.set("limit", String(limit));
       p.set("offset", String(offset));
       const res = await apiFetch(buildSegmentsPath(p));
       const body = await res.json().catch(() => ({}));
+      if (gen !== listGen.current) return;
       if (!res.ok) {
         setError(typeof body.error === "string" ? body.error : "Could not load activity.");
         return;
@@ -174,19 +198,37 @@ export function ActivityExplorer({
   );
 
   useEffect(() => {
-    void fetchSummary();
-  }, [fetchSummary]);
-
-  useEffect(() => {
     let cancelled = false;
-    (async () => {
-      setLoading(true);
-      await fetchPage(0, false);
-      if (!cancelled) setLoading(false);
+    void (async () => {
+      try {
+        const loaded = await requestSummary();
+        if (cancelled) return;
+        setSummaryError(loaded.error);
+        setSummary(loaded.summary);
+      } catch {
+        if (cancelled) return;
+        setSummaryError("Could not load analytics.");
+        setSummary(null);
+      } finally {
+        if (!cancelled) setSummaryLoading(false);
+      }
     })();
     return () => {
       cancelled = true;
     };
+  }, [requestSummary]);
+
+  useEffect(() => {
+    listGen.current += 1;
+  }, [listKey]);
+
+  useEffect(() => {
+    const gen = listGen.current;
+    void (async () => {
+      setLoading(true);
+      await fetchPage(0, false);
+      if (gen === listGen.current) setLoading(false);
+    })();
   }, [fetchPage]);
 
   async function loadMore() {
@@ -207,6 +249,8 @@ export function ActivityExplorer({
       }
       onDataChanged?.();
       setLoading(true);
+      setSummaryLoading(true);
+      setSummaryError(null);
       await Promise.all([fetchPage(0, false), fetchSummary()]);
       setLoading(false);
     } catch {

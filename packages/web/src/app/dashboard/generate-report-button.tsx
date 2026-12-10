@@ -63,10 +63,7 @@ export function GenerateReportButton({
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!loading) {
-      setSlowNotice(false);
-      return;
-    }
+    if (!loading) return;
     const t = window.setTimeout(() => setSlowNotice(true), 15_000);
     return () => window.clearTimeout(t);
   }, [loading]);
@@ -83,6 +80,7 @@ export function GenerateReportButton({
     const token = data.session?.access_token;
     if (!token) {
       setErr("Sign in again.");
+      setSlowNotice(false);
       setLoading(false);
       return;
     }
@@ -117,6 +115,7 @@ export function GenerateReportButton({
       setErr("Could not reach the API. Check your connection and try again.");
     } finally {
       window.clearTimeout(timeoutId);
+      setSlowNotice(false);
       setLoading(false);
     }
   }

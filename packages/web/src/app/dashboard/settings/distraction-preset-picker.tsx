@@ -43,20 +43,22 @@ export function DistractionPresetPicker({ disabled, value, onChange, className }
     if (!open) return;
     function onDoc(e: MouseEvent) {
       const el = containerRef.current;
-      if (el && e.target instanceof Node && !el.contains(e.target)) setOpen(false);
+      if (el && e.target instanceof Node && !el.contains(e.target)) {
+        setOpen(false);
+        setQuery("");
+      }
     }
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
   }, [open]);
 
   useEffect(() => {
-    if (!open) setQuery("");
-  }, [open]);
-
-  useEffect(() => {
     if (!open) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        setQuery("");
+      }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -103,7 +105,11 @@ export function DistractionPresetPicker({ disabled, value, onChange, className }
           "hover:border-white/15 focus-visible:border-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40",
           disabled && "pointer-events-none opacity-50"
         )}
-        onClick={() => !disabled && setOpen((o) => !o)}
+        onClick={() => {
+          if (disabled) return;
+          setOpen((o) => !o);
+          setQuery("");
+        }}
       >
         <span className={cn("truncate", value.length === 0 && "text-muted")}>{summary}</span>
         <svg
