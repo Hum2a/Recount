@@ -35,12 +35,12 @@ function statusErrorMessage(error: unknown): string {
 }
 
 async function fetchAccountStatus(): Promise<AccountStatus> {
-  const supabase = createClient();
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  if (!session?.access_token) return { kind: "signed-out" };
   try {
+    const supabase = createClient();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session?.access_token) return { kind: "signed-out" };
     const res = await fetch(`${getApiBaseUrl()}/api/payments/status`, {
       headers: { Authorization: `Bearer ${session.access_token}` },
       cache: "no-store",

@@ -17,7 +17,7 @@
 | :--- | :--- |
 | **Extension** | Chrome MV3 · passive domain tracking |
 | **API** | Node.js · Express · Zod |
-| **Web** | Next.js 14 · App Router |
+| **Web** | Next.js 16 · React 19 · App Router |
 | **Data & auth** | Supabase |
 | **Billing & AI** | Stripe · OpenAI · Resend |
 
