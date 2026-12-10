@@ -139,7 +139,7 @@ graph TB
 
 ### Prerequisites
 
-- **Node.js 20+** (see [`.nvmrc`](./.nvmrc); root `package.json` `engines` requires `>=20`)
+- **Node.js 20.9+** (see [`.nvmrc`](./.nvmrc); root `package.json` `engines` requires `>=20.9.0`. Next.js 16 does not run on Node 20.0–20.8. `.nvmrc` is `20`, which selects the current Node 20 release.)
 - **Supabase** project (SQL migrations + Auth)
 - **npm** workspaces (root `npm install`)
 

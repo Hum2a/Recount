@@ -43,21 +43,22 @@ export function DistractionPresetPicker({ disabled, value, onChange, className }
     if (!open) return;
     function onDoc(e: MouseEvent) {
       const el = containerRef.current;
-      if (el && e.target instanceof Node && !el.contains(e.target)) closePicker();
+      if (el && e.target instanceof Node && !el.contains(e.target)) {
+        setOpen(false);
+        setQuery("");
+      }
     }
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
   }, [open]);
 
-  function closePicker() {
-    setOpen(false);
-    setQuery("");
-  }
-
   useEffect(() => {
     if (!open) return;
     function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") closePicker();
+      if (e.key === "Escape") {
+        setOpen(false);
+        setQuery("");
+      }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

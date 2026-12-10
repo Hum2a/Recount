@@ -132,25 +132,40 @@ export function ActivityExplorer({
     return p;
   }, [filterParams, sort]);
 
+  const filterKey = filterParams.toString();
+  const [seenFilters, setSeenFilters] = useState(filterKey);
+  if (seenFilters !== filterKey) {
+    setSeenFilters(filterKey);
+    setSummaryLoading(true);
+    setSummaryError(null);
+  }
+
+  const requestSummary = useCallback(async () => {
+    const res = await apiFetch(buildSummaryPath(filterParams));
+    const body = (await res.json().catch(() => ({}))) as { error?: unknown; data?: ActivitySummary };
+    if (!res.ok) {
+      return {
+        error: typeof body.error === "string" ? body.error : "Could not load analytics.",
+        summary: null,
+      };
+    }
+    return { error: null, summary: body.data ?? null };
+  }, [apiFetch, buildSummaryPath, filterParams]);
+
   const fetchSummary = useCallback(async () => {
     setSummaryLoading(true);
     setSummaryError(null);
     try {
-      const res = await apiFetch(buildSummaryPath(filterParams));
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setSummaryError(typeof body.error === "string" ? body.error : "Could not load analytics.");
-        setSummary(null);
-        return;
-      }
-      const data = body.data as ActivitySummary | undefined;
-      setSummary(data ?? null);
+      const loaded = await requestSummary();
+      setSummaryError(loaded.error);
+      setSummary(loaded.summary);
     } catch {
       setSummaryError("Could not load analytics.");
       setSummary(null);
+    } finally {
+      setSummaryLoading(false);
     }
-    setSummaryLoading(false);
-  }, [apiFetch, buildSummaryPath, filterParams]);
+  }, [requestSummary]);
 
   const fetchPage = useCallback(
     async (offset: number, append: boolean) => {
@@ -174,10 +189,25 @@ export function ActivityExplorer({
   );
 
   useEffect(() => {
+    let cancelled = false;
     void (async () => {
-      await fetchSummary();
+      try {
+        const loaded = await requestSummary();
+        if (cancelled) return;
+        setSummaryError(loaded.error);
+        setSummary(loaded.summary);
+      } catch {
+        if (cancelled) return;
+        setSummaryError("Could not load analytics.");
+        setSummary(null);
+      } finally {
+        if (!cancelled) setSummaryLoading(false);
+      }
     })();
-  }, [fetchSummary]);
+    return () => {
+      cancelled = true;
+    };
+  }, [requestSummary]);
 
   useEffect(() => {
     let cancelled = false;
@@ -209,6 +239,8 @@ export function ActivityExplorer({
       }
       onDataChanged?.();
       setLoading(true);
+      setSummaryLoading(true);
+      setSummaryError(null);
       await Promise.all([fetchPage(0, false), fetchSummary()]);
       setLoading(false);
     } catch {

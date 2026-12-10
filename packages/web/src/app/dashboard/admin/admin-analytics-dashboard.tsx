@@ -138,6 +138,16 @@ function ChartCard({
 
 const DAY_OPTIONS = [30, 90, 180] as const;
 
+async function fetchAnalytics(days: number) {
+  const [aRes, tRes] = await Promise.all([
+    adminApi("/api/admin/analytics/audience"),
+    adminApi(`/api/admin/analytics/trends?days=${days}`),
+  ]);
+  const aBody = (await aRes.json().catch(() => ({}))) as { error?: unknown; data?: AudiencePayload };
+  const tBody = (await tRes.json().catch(() => ({}))) as { error?: unknown; data?: TrendsPayload };
+  return { aRes, aBody, tRes, tBody };
+}
+
 export function AdminAnalyticsDashboard() {
   const reduceMotion = useReducedMotion();
   const anim = reduceMotion ? false : true;
@@ -150,27 +160,23 @@ export function AdminAnalyticsDashboard() {
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setErr(null);
-    setTrendsErr(null);
     try {
-      const [aRes, tRes] = await Promise.all([
-        adminApi("/api/admin/analytics/audience"),
-        adminApi(`/api/admin/analytics/trends?days=${days}`),
-      ]);
-      const aBody = await aRes.json().catch(() => ({}));
-      const tBody = await tRes.json().catch(() => ({}));
-      if (!aRes.ok) {
-        setErr(typeof aBody.error === "string" ? aBody.error : "Could not load audience analytics.");
+      const loaded = await fetchAnalytics(days);
+      if (!loaded.aRes.ok) {
+        setErr(typeof loaded.aBody.error === "string" ? loaded.aBody.error : "Could not load audience analytics.");
         setAudience(null);
       } else {
-        setAudience((aBody.data as AudiencePayload) ?? {});
+        setErr(null);
+        setAudience(loaded.aBody.data ?? {});
       }
-      if (!tRes.ok) {
-        setTrendsErr(typeof tBody.error === "string" ? tBody.error : "Trend charts unavailable (run migration 009?).");
+      if (!loaded.tRes.ok) {
+        setTrendsErr(
+          typeof loaded.tBody.error === "string" ? loaded.tBody.error : "Trend charts unavailable (run migration 009?)."
+        );
         setTrends(null);
       } else {
-        setTrends((tBody.data as TrendsPayload) ?? {});
+        setTrendsErr(null);
+        setTrends(loaded.tBody.data ?? {});
       }
     } catch {
       setErr("Could not load analytics.");
@@ -182,10 +188,42 @@ export function AdminAnalyticsDashboard() {
   }, [days]);
 
   useEffect(() => {
+    let cancelled = false;
     void (async () => {
-      await load();
+      try {
+        const loaded = await fetchAnalytics(days);
+        if (cancelled) return;
+        if (!loaded.aRes.ok) {
+          setErr(typeof loaded.aBody.error === "string" ? loaded.aBody.error : "Could not load audience analytics.");
+          setAudience(null);
+        } else {
+          setErr(null);
+          setAudience(loaded.aBody.data ?? {});
+        }
+        if (!loaded.tRes.ok) {
+          setTrendsErr(
+            typeof loaded.tBody.error === "string"
+              ? loaded.tBody.error
+              : "Trend charts unavailable (run migration 009?)."
+          );
+          setTrends(null);
+        } else {
+          setTrendsErr(null);
+          setTrends(loaded.tBody.data ?? {});
+        }
+      } catch {
+        if (cancelled) return;
+        setErr("Could not load analytics.");
+        setAudience(null);
+        setTrends(null);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     })();
-  }, [load]);
+    return () => {
+      cancelled = true;
+    };
+  }, [days]);
 
   const daily = useMemo(() => trends?.daily ?? [], [trends?.daily]);
   const p = audience?.profiles;
@@ -261,7 +299,12 @@ export function AdminAnalyticsDashboard() {
               <button
                 key={d}
                 type="button"
-                onClick={() => setDays(d)}
+                onClick={() => {
+                  setDays(d);
+                  setLoading(true);
+                  setErr(null);
+                  setTrendsErr(null);
+                }}
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                   days === d ? "bg-white/15 text-foreground" : "text-muted hover:bg-white/[0.06] hover:text-foreground"
                 }`}
@@ -275,7 +318,12 @@ export function AdminAnalyticsDashboard() {
           </Link>
           <button
             type="button"
-            onClick={() => void load()}
+            onClick={() => {
+              setLoading(true);
+              setErr(null);
+              setTrendsErr(null);
+              void load();
+            }}
             className="rounded-md border border-white/15 bg-white/[0.06] px-3 py-1.5 text-sm text-foreground hover:bg-white/[0.1]"
           >
             Refresh

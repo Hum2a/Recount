@@ -15,6 +15,11 @@ export function NavigationProgress() {
   const searchParams = useSearchParams();
   const routeKey = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`;
   const [startedRoute, setStartedRoute] = useState<string | null>(null);
+  const [seenRoute, setSeenRoute] = useState(routeKey);
+  if (routeKey !== seenRoute) {
+    setSeenRoute(routeKey);
+    setStartedRoute(null);
+  }
   const active = startedRoute !== null && startedRoute === routeKey;
   const maxTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 

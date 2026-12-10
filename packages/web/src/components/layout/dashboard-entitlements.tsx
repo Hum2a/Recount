@@ -82,8 +82,55 @@ export function DashboardEntitlementsProvider({
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
     void (async () => {
-      await load();
+      const supabase = createClient();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (cancelled) return;
+      if (!session?.access_token) {
+        setLoading(false);
+        setReady(false);
+        setError("Not signed in");
+        return;
+      }
+      try {
+        const res = await fetch(`${getApiBaseUrl()}/api/payments/status`, {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+          cache: "no-store",
+        });
+        if (cancelled) return;
+        const body = (await res.json().catch(() => ({}))) as {
+          data?: { license_active?: boolean; app_role?: string };
+          error?: string;
+        };
+        if (!res.ok) {
+          setError(typeof body.error === "string" ? body.error : `HTTP ${res.status}`);
+          setReady(false);
+          return;
+        }
+        if (!body.data) {
+          setError("Could not load account status.");
+          setReady(false);
+          return;
+        }
+        setLicenseActive(Boolean(body.data.license_active));
+        setAppRole(typeof body.data.app_role === "string" ? body.data.app_role : "user");
+        setError(null);
+        setReady(true);
+      } catch (e) {
+        if (cancelled) return;
+        const raw = e instanceof Error ? e.message : "Could not reach the Recount API.";
+        setError(
+          raw === "Failed to fetch"
+            ? "Failed to fetch (API unreachable or CORS). Start the API with npm run dev:api; ALLOWED_ORIGINS must include your browser origin (e.g. http://127.0.0.1:3000 if you open the app that way)."
+            : raw
+        );
+        setReady(false);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     })();
     const supabase = createClient();
     const {
@@ -91,7 +138,10 @@ export function DashboardEntitlementsProvider({
     } = supabase.auth.onAuthStateChange(() => {
       void load();
     });
-    return () => subscription.unsubscribe();
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
   }, [load]);
 
   useEffect(() => {

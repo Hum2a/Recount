@@ -14,7 +14,7 @@ Paste this file into another workspace (or attach it to a chat) so an assistant 
 
 ## Repository shape
 
-- **Tooling:** npm **workspaces** (`"workspaces": ["packages/*"]`), **Node ≥ 20** (root `engines`; CI uses Node 22).
+- **Tooling:** npm **workspaces** (`"workspaces": ["packages/*"]`), **Node ≥ 20.9** (root `engines`; CI uses Node 22). Next.js 16 does not run on Node 20.0–20.8.
 - **Packages:**
   - **`packages/shared`** — ESM library: `DOMAIN_CATEGORIES` / `classifyDomain`, `APP_ROLES` / `isAppRole`. Subpath export `./domain-categories`.
   - **`packages/api`** — **Primary backend:** Express 4, **JavaScript (ESM)**, Zod env validation, Pino logging, Vitest + Supertest. Uses **Supabase service role** (bypasses RLS).

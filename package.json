@@ -27,7 +27,7 @@
     "db:migrate": "node scripts/run-migrations.mjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.9.0"
   },
   "devDependencies": {
     "pg": "^8.13.1",
