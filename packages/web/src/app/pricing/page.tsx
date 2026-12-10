@@ -7,11 +7,12 @@ import { PricingCheckout } from "./pricing-checkout";
 import { PricingFeatureTable } from "./pricing-feature-table";
 
 type Props = {
-  searchParams: Record<string, string | string[] | undefined>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 export default async function PricingPage({ searchParams }: Props) {
-  const cancelled = searchParams.payment === "cancelled";
+  const query = await searchParams;
+  const cancelled = query.payment === "cancelled";
   const supabase = await createClient();
   const {
     data: { user },

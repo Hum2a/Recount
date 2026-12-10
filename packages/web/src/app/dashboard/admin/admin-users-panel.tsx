@@ -102,10 +102,12 @@ export function AdminUsersPanel({ canEditRoles, currentUserId }: Props) {
   );
 
   useEffect(() => {
-    setLoading(true);
-    setUsers([]);
-    setOffset(0);
-    void loadPage({ append: false, nextOffset: 0 });
+    void (async () => {
+      setLoading(true);
+      setUsers([]);
+      setOffset(0);
+      await loadPage({ append: false, nextOffset: 0 });
+    })();
   }, [debouncedSearch, loadPage]);
 
   const hasMore = users.length < total;

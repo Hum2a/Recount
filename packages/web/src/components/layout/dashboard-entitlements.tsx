@@ -82,7 +82,9 @@ export function DashboardEntitlementsProvider({
   }, []);
 
   useEffect(() => {
-    void load();
+    void (async () => {
+      await load();
+    })();
     const supabase = createClient();
     const {
       data: { subscription },

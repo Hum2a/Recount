@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CheckboxWithHint, FieldWithHint } from "@/components/ui/field-hint";
 import { adminApi } from "./admin-fetch";
@@ -55,8 +55,10 @@ export function AdminUserAccountTab({ userId, profile, canManage, onProfileSaved
   );
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [profileSnap, setProfileSnap] = useState(profile);
 
-  useEffect(() => {
+  if (profile !== profileSnap) {
+    setProfileSnap(profile);
     setEmail(profile.email);
     setHourlyRate(String(profile.hourly_rate ?? 0));
     setTimezone(profile.timezone);
@@ -64,7 +66,7 @@ export function AdminUserAccountTab({ userId, profile, canManage, onProfileSaved
     setStripeCustomerId(profile.stripe_customer_id ?? "");
     setLicenseKey(profile.license_key ?? "");
     setAppRole(ROLES.includes(profile.app_role as AppRole) ? (profile.app_role as AppRole) : "user");
-  }, [profile]);
+  }
 
   async function save() {
     if (!canManage) return;

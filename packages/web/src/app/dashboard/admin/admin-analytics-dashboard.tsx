@@ -182,7 +182,9 @@ export function AdminAnalyticsDashboard() {
   }, [days]);
 
   useEffect(() => {
-    void load();
+    void (async () => {
+      await load();
+    })();
   }, [load]);
 
   const daily = useMemo(() => trends?.daily ?? [], [trends?.daily]);
@@ -787,11 +789,10 @@ function CumulativeLineChart({
   axisProps: Record<string, unknown>;
   xInterval: number;
 }) {
-  let cum = 0;
-  const series = data.map((d) => {
-    cum += d.signups;
-    return { ...d, cumulative: cum };
-  });
+  const series = data.map((d, index) => ({
+    ...d,
+    cumulative: data.slice(0, index + 1).reduce((sum, row) => sum + row.signups, 0),
+  }));
   return (
     <div className="h-[260px] w-full min-h-[220px]">
       <ResponsiveContainer width="100%" height="100%">

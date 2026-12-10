@@ -13,16 +13,10 @@ const MAX_MS = 12000;
 export function NavigationProgress() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [active, setActive] = useState(false);
+  const routeKey = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`;
+  const [startedRoute, setStartedRoute] = useState<string | null>(null);
+  const active = startedRoute !== null && startedRoute === routeKey;
   const maxTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    setActive(false);
-    if (maxTimer.current) {
-      clearTimeout(maxTimer.current);
-      maxTimer.current = null;
-    }
-  }, [pathname, searchParams]);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -46,10 +40,10 @@ export function NavigationProgress() {
       const current = `${window.location.pathname}${window.location.search}`;
       if (next === current) return;
 
-      setActive(true);
+      setStartedRoute(routeKey);
       if (maxTimer.current) clearTimeout(maxTimer.current);
       maxTimer.current = setTimeout(() => {
-        setActive(false);
+        setStartedRoute(null);
         maxTimer.current = null;
       }, MAX_MS);
     };
@@ -59,7 +53,7 @@ export function NavigationProgress() {
       document.removeEventListener("click", onClick, true);
       if (maxTimer.current) clearTimeout(maxTimer.current);
     };
-  }, [pathname]);
+  }, [routeKey]);
 
   return (
     <AnimatePresence>

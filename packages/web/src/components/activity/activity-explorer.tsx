@@ -174,7 +174,9 @@ export function ActivityExplorer({
   );
 
   useEffect(() => {
-    void fetchSummary();
+    void (async () => {
+      await fetchSummary();
+    })();
   }, [fetchSummary]);
 
   useEffect(() => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FieldWithHint } from "@/components/ui/field-hint";
 import { adminApi } from "./admin-fetch";
@@ -42,8 +42,10 @@ export function AdminUserSurveyTab({ userId, profile, canManage, onProfileSaved 
   const [referralSource, setReferralSource] = useState(profile.referral_source ?? "");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [profileSnap, setProfileSnap] = useState(profile);
 
-  useEffect(() => {
+  if (profile !== profileSnap) {
+    setProfileSnap(profile);
     setDisplayName(profile.display_name ?? "");
     setBirthYear(profile.birth_year != null ? String(profile.birth_year) : "");
     setCountryCode(profile.country_code ?? "");
@@ -55,7 +57,7 @@ export function AdminUserSurveyTab({ userId, profile, canManage, onProfileSaved 
     setCompanySize(profile.company_size ?? "");
     setPrimaryUseCase(profile.primary_use_case ?? "");
     setReferralSource(profile.referral_source ?? "");
-  }, [profile]);
+  }
 
   async function saveSurvey() {
     if (!canManage) return;
