@@ -10,16 +10,7 @@ import { Button } from "@/components/ui/button";
 import { FieldWithHint } from "@/components/ui/field-hint";
 import { PasswordInputWithToggle } from "@/components/ui/password-input";
 import { getApiBaseUrl } from "@/lib/api-url";
-
-function getPasswordRequirements(password: string) {
-  return [
-    { label: "At least 12 characters", met: password.length >= 12 },
-    { label: "At least one uppercase letter", met: /[A-Z]/.test(password) },
-    { label: "At least one lowercase letter", met: /[a-z]/.test(password) },
-    { label: "At least one number", met: /[0-9]/.test(password) },
-    { label: "At least one special character", met: /[^A-Za-z0-9]/.test(password) },
-  ];
-}
+import { getPasswordRequirements } from "@/lib/password-requirements";
 
 export default function SignupPage() {
   const router = useRouter();

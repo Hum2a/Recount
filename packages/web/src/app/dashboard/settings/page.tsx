@@ -21,6 +21,7 @@ import {
   WORK_ROLE_OPTIONS,
 } from "./demographics-options";
 import { getApiBaseUrl } from "@/lib/api-url";
+import { validateSettingsInput } from "@/lib/settings-validation";
 import { useDashboardEntitlements } from "@/components/layout/dashboard-entitlements";
 import { DistractionPresetPicker } from "./distraction-preset-picker";
 import { getPresetHostSet, parseCustomDistractionLines } from "./distraction-presets";
@@ -279,62 +280,14 @@ export default function SettingsPage() {
       setMsg("Sign in again.");
       return;
     }
-    const y = birthYearSelect.trim();
-    let birth_year: number | null = null;
-    if (y) {
-      const n = Number.parseInt(y, 10);
-      const maxY = new Date().getFullYear();
-      if (Number.isNaN(n) || n < 1900 || n > maxY) {
-        setMsg(`Birth year must be between 1900 and ${maxY}.`);
-        return;
-      }
-      birth_year = n;
-    }
     const countryMerged = mergeSelectOrCustom(countrySelect, countryOther, DEMO_CUSTOM);
-    let country_code: string | null = null;
-    if (countryMerged) {
-      const cc = countryMerged.trim().toUpperCase();
-      if (cc.length !== 2 || !/^[A-Z]{2}$/.test(cc)) {
-        setMsg("Country must be a 2-letter ISO code (choose from the list or enter one below).");
-        return;
-      }
-      country_code = cc;
-    }
     const localeMerged = mergeSelectOrCustom(localeSelect, localeOther, DEMO_CUSTOM);
-    if (localeMerged && localeMerged.length > 35) {
-      setMsg("Locale tag is too long (max 35 characters).");
-      return;
-    }
     const genderMerged = mergeSelectOrCustom(genderSelect, genderOther, DEMO_CUSTOM);
-    if (genderMerged && genderMerged.length > 80) {
-      setMsg("Gender identity text is too long (max 80 characters).");
-      return;
-    }
     const occMerged = mergeSelectOrCustom(occupationSelect, occupationOther, DEMO_CUSTOM);
-    if (occMerged && occMerged.length > 100) {
-      setMsg("Occupation is too long (max 100 characters).");
-      return;
-    }
     const indMerged = mergeSelectOrCustom(industrySelect, industryOther, DEMO_CUSTOM);
-    if (indMerged && indMerged.length > 100) {
-      setMsg("Industry is too long (max 100 characters).");
-      return;
-    }
     const workMerged = mergeSelectOrCustom(workRoleSelect, workRoleOther, DEMO_CUSTOM);
-    if (workMerged && workMerged.length > 80) {
-      setMsg("Role type is too long (max 80 characters).");
-      return;
-    }
     const useMerged = mergeSelectOrCustom(primaryUseSelect, primaryUseOther, DEMO_CUSTOM);
-    if (useMerged && useMerged.length > 200) {
-      setMsg("Use case description is too long (max 200 characters).");
-      return;
-    }
     const refMerged = mergeSelectOrCustom(referralSelect, referralOther, DEMO_CUSTOM);
-    if (refMerged && refMerged.length > 100) {
-      setMsg("Referral source is too long (max 100 characters).");
-      return;
-    }
     const customHosts = parseCustomDistractionLines(distractionCustomText);
     const presetLower = selectedPremadeHosts.map((h) => h.trim().toLowerCase()).filter(Boolean);
     const seen = new Set<string>();
@@ -346,13 +299,22 @@ export default function SettingsPage() {
         distraction_domains.push(h);
       }
     }
-    if (distraction_domains.length > 100) {
-      setMsg("Too many distraction domains (max 100). Remove some presets or custom lines.");
-      return;
-    }
     const blocked_domains = parseCustomDistractionLines(blockedDomainsText);
-    if (blocked_domains.length > 100) {
-      setMsg("Too many never-track domains (max 100). Remove some lines from the blocklist.");
+    const validated = validateSettingsInput({
+      birthYear: birthYearSelect,
+      country: countryMerged,
+      locale: localeMerged,
+      gender: genderMerged,
+      occupation: occMerged,
+      industry: indMerged,
+      workRole: workMerged,
+      primaryUse: useMerged,
+      referral: refMerged,
+      distractionDomainCount: distraction_domains.length,
+      blockedDomainCount: blocked_domains.length,
+    });
+    if (!validated.ok) {
+      setMsg(validated.error);
       return;
     }
     const res = await fetch(`${getApiBaseUrl()}/api/profiles`, {
@@ -372,16 +334,16 @@ export default function SettingsPage() {
         leaderboard_opt_in: leaderOptIn,
         leaderboard_nickname: nickname.trim() || null,
         display_name: displayName.trim() || null,
-        birth_year,
-        country_code,
-        locale: localeMerged?.trim() || null,
-        gender_identity: genderMerged?.trim() || null,
-        occupation: occMerged?.trim() || null,
-        industry: indMerged?.trim() || null,
-        work_role: workMerged?.trim() || null,
+        birth_year: validated.birth_year,
+        country_code: validated.country_code,
+        locale: validated.locale,
+        gender_identity: validated.gender_identity,
+        occupation: validated.occupation,
+        industry: validated.industry,
+        work_role: validated.work_role,
         company_size: companySize || null,
-        primary_use_case: useMerged?.trim() || null,
-        referral_source: refMerged?.trim() || null,
+        primary_use_case: validated.primary_use_case,
+        referral_source: validated.referral_source,
       }),
     });
     const body = await res.json().catch(() => ({}));

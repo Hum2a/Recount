@@ -9,7 +9,9 @@
     "lint": "eslint src",
     "cf:build": "cross-env WRANGLER_BUILD_PLATFORM=node WRANGLER_BUILD_CONDITIONS= npx opennextjs-cloudflare build",
     "deploy": "cross-env WRANGLER_BUILD_PLATFORM=node WRANGLER_BUILD_CONDITIONS= npx opennextjs-cloudflare build && cross-env WRANGLER_BUILD_PLATFORM=node WRANGLER_BUILD_CONDITIONS= npx opennextjs-cloudflare deploy",
-    "preview:cf": "cross-env WRANGLER_BUILD_PLATFORM=node WRANGLER_BUILD_CONDITIONS= npx opennextjs-cloudflare build && cross-env WRANGLER_BUILD_PLATFORM=node WRANGLER_BUILD_CONDITIONS= npx opennextjs-cloudflare preview"
+    "preview:cf": "cross-env WRANGLER_BUILD_PLATFORM=node WRANGLER_BUILD_CONDITIONS= npx opennextjs-cloudflare build && cross-env WRANGLER_BUILD_PLATFORM=node WRANGLER_BUILD_CONDITIONS= npx opennextjs-cloudflare preview",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",
@@ -26,6 +28,8 @@
   },
   "devDependencies": {
     "@opennextjs/cloudflare": "1.20.20",
+    "@playwright/test": "^1.66.0",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^22.10.2",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
@@ -33,9 +37,11 @@
     "cross-env": "^7.0.3",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.5.1",
+    "jsdom": "^31.3.0",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.2",
+    "vitest": "^4.1.12",
     "wrangler": "4.172.1"
   }
 }

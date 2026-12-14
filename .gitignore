@@ -11,3 +11,6 @@ spec-extracted.txt
 .turbo
 focustrack-spec.docx
 *.zip
+# Playwright
+test-results/
+playwright-report/
