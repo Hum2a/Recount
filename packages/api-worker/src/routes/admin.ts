@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { requireAuth } from "../middleware/auth";
+import { goalsSchema } from "@recount/shared/contracts";
 import { requireElevatedStaff } from "../middleware/roles";
 import { createSupabaseAdmin } from "../supabase";
 import type { WorkerEnv } from "../env";
@@ -112,7 +113,7 @@ const ADMIN_DEMO_KEYS = new Set([
 
 const patchIntentionBody = z
   .object({
-    goals: z.array(z.string()).optional(),
+    goals: goalsSchema.optional(),
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   })
   .refine((d) => d.goals !== undefined || d.date !== undefined, { message: "Provide goals and/or date" });

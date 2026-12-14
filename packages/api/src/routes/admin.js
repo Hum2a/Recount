@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { APP_ROLES } from "@recount/shared";
+import { goalsSchema } from "@recount/shared/contracts";
 import { supabaseAdmin } from "../db/client.js";
 import { requireAuth } from "../middleware/auth.js";
 import { requireElevatedStaff } from "../middleware/roles.js";
@@ -127,7 +128,7 @@ const ADMIN_DEMO_KEYS = new Set([
 
 const patchIntentionBody = z
   .object({
-    goals: z.array(z.string()).optional(),
+    goals: goalsSchema.optional(),
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   })
   .refine((d) => d.goals !== undefined || d.date !== undefined, {
