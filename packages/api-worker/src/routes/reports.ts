@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { z } from "zod";
+import { reportGenerateSchema } from "@recount/shared/contracts";
 import { requireAuth, requireLicense } from "../middleware/auth";
 import { createSupabaseAdmin } from "../supabase";
 import { generateAccountabilityReport } from "../services/openai";
@@ -12,10 +12,6 @@ import {
   maxReportGenerationsPerUtcDay,
 } from "../utils/report-rate-limit";
 import { zodErrorMessage } from "../utils";
-
-const generateSchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-});
 
 async function aggregateDay(env: WorkerEnv, userId: string, date: string) {
   const start = `${date}T00:00:00.000Z`;
@@ -46,7 +42,7 @@ async function aggregateDay(env: WorkerEnv, userId: string, date: string) {
 const reports = new Hono<{ Bindings: WorkerEnv; Variables: AppVars }>();
 
 reports.post("/generate", requireAuth, requireLicense, async (c) => {
-  const parsed = generateSchema.safeParse(await c.req.json().catch(() => ({})));
+  const parsed = reportGenerateSchema.safeParse(await c.req.json().catch(() => ({})));
   if (!parsed.success) return c.json({ error: zodErrorMessage(parsed.error) }, 400);
   const { date } = parsed.data;
   const userId = c.get("user").id;
