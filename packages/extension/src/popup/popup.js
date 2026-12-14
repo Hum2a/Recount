@@ -14,6 +14,12 @@ import { getResolvedWebBase } from "../utils/resolve-web-base.js";
 import { getLocal, setLocal } from "../utils/storage.js";
 import { hasTrackingHostAccess, trackingHostPermissions } from "../utils/tracking-permissions.js";
 import {
+  domainFromUrlPopup,
+  isBlockedPopup,
+  shouldSkipUrlPopup,
+  tabUrlForPopup,
+} from "../utils/popup-url.js";
+import {
   utcDateStringsEndingToday,
   renderDailyMinutesChart,
   renderDomainBarsChart,
@@ -72,36 +78,6 @@ function activateTab(tabId) {
 
 function setActiveTab(tabId) {
   activateTab(tabId);
-}
-
-function tabUrlForPopup(tab) {
-  if (!tab) return null;
-  return tab.pendingUrl || tab.url || null;
-}
-
-function shouldSkipUrlPopup(url) {
-  if (!url) return true;
-  if (url.startsWith("chrome://") || url.startsWith("chrome-extension://") || url.startsWith("about:")) return true;
-  try {
-    const u = new URL(url);
-    return u.protocol !== "http:" && u.protocol !== "https:";
-  } catch {
-    return true;
-  }
-}
-
-function domainFromUrlPopup(url) {
-  try {
-    const u = new URL(url);
-    return u.hostname.replace(/^www\./i, "") || null;
-  } catch {
-    return null;
-  }
-}
-
-function isBlockedPopup(hostname, blocked) {
-  const h = (hostname || "").toLowerCase();
-  return blocked.some((b) => h === b || h.endsWith(`.${b}`));
 }
 
 async function getDateDisplayMode() {
