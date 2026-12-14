@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { z } from "zod";
+import { loginSchema, refreshSchema, signupSchema } from "@recount/shared/contracts";
 import { supabaseAuth } from "../db/client-auth.js";
 import { supabaseAdmin } from "../db/client.js";
 import { authLimiter } from "../middleware/rateLimiter.js";
@@ -8,35 +8,6 @@ import { logger } from "../logger.js";
 import { recordLoginEvent } from "../lib/login-events.js";
 
 const router = Router();
-
-const strongPasswordSchema = z
-  .string()
-  .min(12, "Password must be at least 12 characters")
-  .max(128, "Password must be at most 128 characters")
-  .regex(/[A-Z]/, "Password must include at least one uppercase letter")
-  .regex(/[a-z]/, "Password must include at least one lowercase letter")
-  .regex(/[0-9]/, "Password must include at least one number")
-  .regex(/[^A-Za-z0-9]/, "Password must include at least one special character");
-
-const signupSchema = z
-  .object({
-    email: z.string().email(),
-    password: strongPasswordSchema,
-  })
-  .strict();
-
-const loginSchema = z
-  .object({
-    email: z.string().email(),
-    password: z.string().min(1),
-  })
-  .strict();
-
-const refreshSchema = z
-  .object({
-    refresh_token: z.string().min(1),
-  })
-  .strict();
 
 router.post("/signup", authLimiter, validate(signupSchema), async (req, res, next) => {
   try {

@@ -6,6 +6,10 @@
   "main": "./src/index.js",
   "exports": {
     ".": "./src/index.js",
-    "./domain-categories": "./src/domain-categories.js"
+    "./domain-categories": "./src/domain-categories.js",
+    "./contracts": "./src/contracts.js"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
   }
 }

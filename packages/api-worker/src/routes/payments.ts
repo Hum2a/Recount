@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Hono } from "hono";
-import { z } from "zod";
+import { checkoutCreateSchema } from "@recount/shared/contracts";
 import { requireAuth } from "../middleware/auth";
 import { createSupabaseAdmin } from "../supabase";
 import { createCheckoutSession, stripeClient } from "../services/stripe";
@@ -10,10 +10,6 @@ import type { AppVars } from "../types";
 
 const payments = new Hono<{ Bindings: WorkerEnv; Variables: AppVars }>();
 
-const createCheckoutBody = z.preprocess(
-  (val) => (val == null || typeof val !== "object" ? {} : val),
-  z.object({}).strict()
-);
 
 payments.post("/create-session", requireAuth, async (c) => {
   let raw: unknown;
@@ -27,7 +23,7 @@ payments.post("/create-session", requireAuth, async (c) => {
       return c.json({ error: "Invalid JSON" }, 400);
     }
   }
-  const bodyParsed = createCheckoutBody.safeParse(raw);
+  const bodyParsed = checkoutCreateSchema.safeParse(raw);
   if (!bodyParsed.success) return c.json({ error: "Invalid request body" }, 400);
 
   const email = c.get("user").email;

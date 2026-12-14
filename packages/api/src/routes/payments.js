@@ -1,6 +1,6 @@
 import { randomUUID } from "crypto";
 import { Router } from "express";
-import { z } from "zod";
+import { checkoutCreateSchema } from "@recount/shared/contracts";
 import { env } from "../config/env.js";
 import { supabaseAdmin } from "../db/client.js";
 import { requireAuth } from "../middleware/auth.js";
@@ -11,12 +11,8 @@ import { logger } from "../logger.js";
 
 const router = Router();
 
-const createCheckoutBody = z.preprocess(
-  (val) => (val == null || typeof val !== "object" ? {} : val),
-  z.object({}).strict()
-);
 
-router.post("/create-session", requireAuth, validate(createCheckoutBody), async (req, res, next) => {
+router.post("/create-session", requireAuth, validate(checkoutCreateSchema), async (req, res, next) => {
   try {
     const email = req.user.email;
     if (!email) return res.status(400).json({ error: "Email required on account" });

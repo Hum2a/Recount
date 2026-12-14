@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { z } from "zod";
+import { dateParamsSchema, reportGenerateSchema } from "@recount/shared/contracts";
 import { supabaseAdmin } from "../db/client.js";
 import { requireAuth, requireLicense } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
@@ -12,18 +12,6 @@ import {
 import { generateAccountabilityReport } from "../services/openai.js";
 
 const router = Router();
-
-const generateSchema = z
-  .object({
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  })
-  .strict();
-
-const dateParamsSchema = z
-  .object({
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  })
-  .strict();
 
 async function aggregateDay(userId, date) {
   const start = `${date}T00:00:00.000Z`;
@@ -56,7 +44,7 @@ async function aggregateDay(userId, date) {
   return { domainSummary, totalActiveSec };
 }
 
-router.post("/generate", requireAuth, requireLicense, validate(generateSchema), async (req, res, next) => {
+router.post("/generate", requireAuth, requireLicense, validate(reportGenerateSchema), async (req, res, next) => {
   try {
     const { date } = req.validated;
 

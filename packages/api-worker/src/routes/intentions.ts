@@ -1,20 +1,15 @@
 import { Hono } from "hono";
-import { z } from "zod";
+import { intentionsCreateSchema } from "@recount/shared/contracts";
 import { requireAuth } from "../middleware/auth";
 import { createSupabaseAdmin } from "../supabase";
 import type { WorkerEnv } from "../env";
 import type { AppVars } from "../types";
 import { zodErrorMessage } from "../utils";
 
-const createSchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  goals: z.array(z.string().min(1).max(500)).max(20),
-});
-
 const intentions = new Hono<{ Bindings: WorkerEnv; Variables: AppVars }>();
 
 intentions.post("/", requireAuth, async (c) => {
-  const parsed = createSchema.safeParse(await c.req.json().catch(() => ({})));
+  const parsed = intentionsCreateSchema.safeParse(await c.req.json().catch(() => ({})));
   if (!parsed.success) return c.json({ error: zodErrorMessage(parsed.error) }, 400);
   const { date, goals } = parsed.data;
   const supabaseAdmin = createSupabaseAdmin(c.env);
